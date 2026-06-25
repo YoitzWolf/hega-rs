@@ -49,6 +49,7 @@ pub fn generate_dictionary(x: &AcceptedTypes) -> EposDict {
     dict.upload_nuclei(
         BufReader::new(File::open("./dicts/NUCLEI_LIST.txt").unwrap())
     );
+    dict.upload_exotic();
     match x {
         AcceptedTypes::PHQMD => {
             dict.insert_code(100121, {

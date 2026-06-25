@@ -182,7 +182,7 @@ impl EposDict {
         );
     }
 
-    pub fn upload_exotic<T: Sized + std::io::Read>(&mut self, data: std::io::BufReader<T>) {
+    pub fn upload_exotic(&mut self) {
         warn!("Exotic hardcoded particles added...");
         warn!("Flucton with code 9902220 added...");
         self.insert_code(

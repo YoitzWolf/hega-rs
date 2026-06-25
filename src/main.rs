@@ -29,7 +29,6 @@ const NU_MIN: f64 = -30.0;
 const NU_MAX: f64 = 30.0;
 const NU_CNT: usize = 2000;
 
-
 fn main() {
     let args = cli::Args::parse();
 
