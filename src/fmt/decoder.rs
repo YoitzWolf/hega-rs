@@ -1,7 +1,7 @@
 use std::{collections::{HashMap, HashSet}, io::BufRead, str::FromStr};
-
+use log::warn;
 use serde::{Deserialize, Serialize};
-
+use crate::fmt::oscar::OscarParticle;
 
 /// column 1 : id_EPOS     : Option<i32>
 /// column 2 : id_PDG      : Option<i32>                                                                                         
@@ -103,10 +103,10 @@ impl EposDict {
 
     pub fn insert_code(&mut self, code: i32, particle: EposDictParticle, is_lepto: bool) {
         if self.dct.contains_key(&code) {
-            println!("TRYING TO ADD EXSITING PARTICLE TO DICTIONARY !");
+            warn!("TRYING TO ADD EXSITING PARTICLE TO DICTIONARY !");
         }
         self.dct.insert(code, particle);
-        println!(" Particle registered in dict: [{}] {:?}", code, self.dct.get(&code).unwrap());
+        warn!(" Particle registered in dict: [{}] {:?}", code, self.dct.get(&code).unwrap());
         if is_lepto {
             self.leptons.insert(code);
         }
@@ -180,7 +180,35 @@ impl EposDict {
                 }
             }
         );
+    }
 
+    pub fn upload_exotic<T: Sized + std::io::Read>(&mut self, data: std::io::BufReader<T>) {
+        warn!("Exotic hardcoded particles added...");
+        warn!("Flucton with code 9902220 added...");
+        self.insert_code(
+            9902220,
+            EposDictParticle {
+                id_EPOS:    Some(9902220),
+                id_PDG:     Some(9902220),
+                id_QGSJET: None,
+                id_GHEISHA: None,
+                id_SIBYLL: None,
+                name: "Flucton".to_string(),
+                ifl1: None,
+                ifl2: None,
+                ifl3: None,
+                counter: None,
+                mass: Some(self.get(
+                    &self.get_particle_code(&"Proton").unwrap()
+                ).unwrap().mass.unwrap() * 2.0),
+                charge: Some(2.0),
+                width: None,
+                multiplicity: None,
+                degeneracy: None,
+                status: "Flucton".to_string(),
+                lepton_charge: 0.0
+            }, false
+        );
     }
 
     pub fn upload<T: Sized + std::io::Read>(data: std::io::BufReader<T>, as_code: DctCoding, leptons: Option<HashSet<i32>>) -> Self {

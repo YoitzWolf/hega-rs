@@ -8,6 +8,7 @@ clap = { version = "4.5.32", features = ["derive"] }
 rayon = "1.10.0"
 serde = {version="*", features = ["derive"]}
 with_position = "*"
+log = "0.4.33"
 
 [buid]
 rustflags = [

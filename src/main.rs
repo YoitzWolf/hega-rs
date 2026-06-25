@@ -9,7 +9,7 @@ use cli::*;
 use std::{
     collections::HashSet, f64::consts::PI, fs::File, io::{BufReader, Write}
 };
-use rayon::iter::{IntoParallelRefMutIterator, ParallelIterator};
+use rayon::iter::{ParallelIterator};
 use clap::{Parser, *};
 use std::time::SystemTime;
 
@@ -36,7 +36,6 @@ fn main() {
     let dict = generate_dictionary(&args.ftype);
 
     // ANALYSER
-
     // println!("{:?}", args.filename);
     let calc_target = args.target.iter().collect::<HashSet<_>>();
     println!(">>>> {:?}", calc_target);

@@ -1,3 +1,4 @@
+use log::warn;
 use super::generic::*;
 use crate::fmt::{decoder::{EposDict, EposDictParticle}, generic::*, hepmc::{HepMCBlock, HepMCParticle}, oscar::*, phqmd::{PHQMDBlock, PHQMDParticle}, qgsm::{QGSMBlock, QGSMParticle}};
 
@@ -22,7 +23,11 @@ impl Particle for EposDictParticle {
 
     fn b_charge(&self, dec: &Self::Decoder) -> f64 {
         //                                             1000010020
-        // println!(">{} : {}\n", self.id_PDG.unwrap(), self.id_PDG.unwrap().abs() - 1000000000);
+        // warn!(">{} : {}\n", self.id_PDG.unwrap(), self.id_PDG.unwrap().abs() - 1000000000);
+        if let Some(9902220) = self.id_PDG { // TODO fix it
+            warn!("[WARNING::EPOS DICT]: Flucton hardcoded values used");
+            return 2.0; // TODO implement heavy cluster usage
+        }
         if (self.id_PDG.unwrap().abs() > 1000000000) {
             // nuclei
             let code = self.id_PDG.unwrap();
@@ -30,16 +35,16 @@ impl Particle for EposDictParticle {
             (baryon as f64) * (code.signum() as f64)
         } else {
             if self.id_PDG.unwrap() > 0 {
-                [   self.ifl1.unwrap_or_else(|| { println!("[WARNING::EPOS DICT]: Using undefined values! {:?}", self); 0 }),
-                    self.ifl2.unwrap_or_else(|| { println!("[WARNING::EPOS DICT]: Using undefined values! {:?}", self); 0 }),
-                    self.ifl3.unwrap_or_else(|| { println!("[WARNING::EPOS DICT]: Using undefined values! {:?}", self); 0 })
+                [   self.ifl1.unwrap_or_else(|| { warn!("[WARNING::EPOS DICT]: Using undefined values! {:?}", self); 0 }),
+                    self.ifl2.unwrap_or_else(|| { warn!("[WARNING::EPOS DICT]: Using undefined values! {:?}", self); 0 }),
+                    self.ifl3.unwrap_or_else(|| { warn!("[WARNING::EPOS DICT]: Using undefined values! {:?}", self); 0 })
                 ].iter().map(
                         |&x| { if (x > 0) { 1. } else if (x < 0) {-1.} else {0.} }
                     ).sum::<f64>() / 3.0
             } else {
-                -[  self.ifl1.unwrap_or_else(|| { println!("[WARNING::EPOS DICT]: Using undefined values (anti)! {:?}", self); 0 }),
-                    self.ifl2.unwrap_or_else(|| { println!("[WARNING::EPOS DICT]: Using undefined values (anti)! {:?}", self); 0 }),
-                    self.ifl3.unwrap_or_else(|| { println!("[WARNING::EPOS DICT]: Using undefined values (anti)! {:?}", self); 0 })
+                -[  self.ifl1.unwrap_or_else(|| { warn!("[WARNING::EPOS DICT]: Using undefined values (anti)! {:?}", self); 0 }),
+                    self.ifl2.unwrap_or_else(|| { warn!("[WARNING::EPOS DICT]: Using undefined values (anti)! {:?}", self); 0 }),
+                    self.ifl3.unwrap_or_else(|| { warn!("[WARNING::EPOS DICT]: Using undefined values (anti)! {:?}", self); 0 })
                 ].iter().map(
                         |&x| { if (x > 0) { 1. } else if (x < 0) {-1.} else {0.} }
                     ).sum::<f64>() / 3.0
@@ -83,10 +88,10 @@ impl Particle for OscarParticle {
 
     fn e_charge(&self, dct: &EposDict) -> f64 {
         if let Some(pd) = dct.get(&self.code) {
-            pd.charge.unwrap_or_else(|| { println!("[WARNING::EPOS]: Using undefined values! {:?}", pd); 0. })
+            pd.charge.unwrap_or_else(|| { warn!("[WARNING::EPOS]: Using undefined values! {:?}", pd); 0. })
         } else {
             if let Some(pd) = dct.get(&-self.code) {
-                -pd.charge.unwrap_or_else(|| { println!("[WARNING::EPOS]: Using undefined values (anti)! {:?}", pd); 0. })
+                -pd.charge.unwrap_or_else(|| { warn!("[WARNING::EPOS]: Using undefined values (anti)! {:?}", pd); 0. })
             } else {
                 match EposDict::get_nuclei_from_code(self.code, self.mass, None) {
                     Some(pt) => pt.e_charge(&()),
@@ -98,18 +103,18 @@ impl Particle for OscarParticle {
 
     fn b_charge(&self, dct: &EposDict) -> f64 {
         if let Some(pd) = dct.get(&self.code) {
-            /*[   pd.ifl1.unwrap_or_else(|| { println!("[WARNING::EPOS]: Using undefined values! {:?}", pd); 0 }),
-                pd.ifl2.unwrap_or_else(|| { println!("[WARNING::EPOS]: Using undefined values! {:?}", pd); 0 }),
-                pd.ifl3.unwrap_or_else(|| { println!("[WARNING::EPOS]: Using undefined values! {:?}", pd); 0 })
+            /*[   pd.ifl1.unwrap_or_else(|| { warn!("[WARNING::EPOS]: Using undefined values! {:?}", pd); 0 }),
+                pd.ifl2.unwrap_or_else(|| { warn!("[WARNING::EPOS]: Using undefined values! {:?}", pd); 0 }),
+                pd.ifl3.unwrap_or_else(|| { warn!("[WARNING::EPOS]: Using undefined values! {:?}", pd); 0 })
             ].iter().map(
                     |&x| { if (x > 0) { 1. } else if (x < 0) {-1.} else {0.} }
                 ).sum::<f64>() / 3.0*/
             pd.b_charge(&())
         } else {
             if let Some(pd) = dct.get(&-self.code) {
-                /*-[   pd.ifl1.unwrap_or_else(|| { println!("[WARNING::EPOS]: Using undefined values (anti)! {:?}", pd); 0 }),
-                    pd.ifl2.unwrap_or_else(|| { println!("[WARNING::EPOS]: Using undefined values (anti)! {:?}", pd); 0 }),
-                    pd.ifl3.unwrap_or_else(|| { println!("[WARNING::EPOS]: Using undefined values (anti)! {:?}", pd); 0 })
+                /*-[   pd.ifl1.unwrap_or_else(|| { warn!("[WARNING::EPOS]: Using undefined values (anti)! {:?}", pd); 0 }),
+                    pd.ifl2.unwrap_or_else(|| { warn!("[WARNING::EPOS]: Using undefined values (anti)! {:?}", pd); 0 }),
+                    pd.ifl3.unwrap_or_else(|| { warn!("[WARNING::EPOS]: Using undefined values (anti)! {:?}", pd); 0 })
                 ].iter().map(
                         |&x| { if (x > 0) { 1. } else if (x < 0) {-1.} else {0.} }
                     ).sum::<f64>() / 3.0*/
@@ -170,11 +175,11 @@ impl Particle for PHQMDParticle {
     fn mass_energy(&self, dct: &EposDict) -> f64 {
         if let Some(x) = dct.get(&self.code) {
             x.mass.unwrap_or_else(
-                || { println!("[WARNING]: Using undefined values! {:?}", x); 0. }
+                || { warn!("[WARNING]: Using undefined values! {:?}", x); 0. }
             )
         } else if let Some(x) = dct.get(& (-self.code)) {
             x.mass.unwrap_or_else(
-                || { println!("[WARNING]: Using undefined values (anti)! {:?}", x); 0. }
+                || { warn!("[WARNING]: Using undefined values (anti)! {:?}", x); 0. }
             )
         } else {
             panic!("Unable to get mass : Undefined Particle!, {:?}", self)
