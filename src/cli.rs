@@ -20,7 +20,8 @@ pub enum CalcTarget {
     #[default]
     Statistics,
     Distribution,
-    ParticleList
+    ParticleList,
+    Multiplicity
 }
 
 #[derive(
@@ -59,7 +60,7 @@ pub struct Args {
     /// Type of file
     pub ftype: AcceptedTypes,
 
-    /// Take if need to check in Lab system [change Pz momentum]
+    // Take if need to check in Lab system [change Pz momentum]
     // #[clap(long)]
     // pub lab: bool,
 

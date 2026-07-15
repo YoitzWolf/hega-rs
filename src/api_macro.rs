@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fs::File;
 use std::io::BufReader;
 use std::time::SystemTime;
@@ -124,7 +124,12 @@ macro_rules! run_criteria_list_inner {
                 analyzer.calculate_particle_list(crate::anlz::IS_FINAL_FILTER::<<$DataFile as GenericDataContainer>::Block>, plist_crit, $dict)
             } else {Default::default()};
 
-            (stat_res, distr_res, list_res)
+            let mul_res = if $calc_target.contains(&CalcTarget::Multiplicity) {
+                analyzer.calculate_total_multiplicity(crate::anlz::IS_FINAL_FILTER::<<$DataFile as GenericDataContainer>::Block>, $dict)
+            } else {Default::default()};
+
+
+            (stat_res, distr_res, list_res, mul_res)
         }
     };
 }
@@ -141,7 +146,6 @@ macro_rules! run_criteria_list {
             ($Definer: ident::$DefinerVariant: ident, $DEG_MIN:expr, $DEG_MAX:expr, $DEG_CNT:expr, $NAME:expr $(, arg=($( $ARG:expr, )*) )? )
         ),*]
     ) => {
-        
         match $args.ftype {
             AcceptedTypes::EPOS => {
                 run_criteria_list_inner!(

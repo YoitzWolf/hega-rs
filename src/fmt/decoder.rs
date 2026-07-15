@@ -245,6 +245,15 @@ impl EposDict {
         self.dct.get(k)
     }
 
+    pub fn get_name(&self, k: &i32) -> String {
+        if let Some(p) = self.dct.get(k) {
+            p.name.clone()
+        } else {
+            format!("Anti {}", self.dct.get(&(- (*k))).unwrap().name.clone())
+        }
+
+    }
+
     pub fn is_lepton(&self, k: &i32) -> bool {
         self.leptons.contains(k)
     }

@@ -22,7 +22,7 @@ use crate::fmt::oscar::OSCEposDataFile;
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 const DEG_MIN: f64 = 0.0;
-const DEG_MAX: f64 = PI + PI / 360.0;
+const DEG_MAX: f64 = (PI + PI) / 360.0;
 const DEG_CNT: usize = 360;
 
 const NU_MIN: f64 = -30.0;
@@ -40,7 +40,7 @@ fn main() {
     println!(">>>> {:?}", calc_target);
     
     let start = SystemTime::now();
-    let (scalar_results, distr_results, list_resutls) =  {
+    let (scalar_results, distr_results, list_resutls, mut mul_result) =  {
         run_criteria_list!(
             &args,
             &dict,
@@ -224,5 +224,29 @@ fn main() {
         //     f.write((vals.iter().map(ToString::to_string).collect::<Vec<_>>().join(";\t") + "\n").as_bytes())
         //         .unwrap();
         // });
+    }
+
+    if calc_target.contains(&CalcTarget::Multiplicity) {
+        let suff = args.o.clone();
+        let mut f = File::create(format!("{}multiplicity-{}", sysprx, suff)).unwrap();
+        f.write(
+            format!(
+                "# hega-rs ver.{} multiplicity; value\n#{:?}\n",
+                VERSION,
+                args.ftype,
+            ).as_bytes()
+        ).unwrap();
+        // println!("Mul result: {:?}", mul_result);
+        let cnt = mul_result.remove("Events").unwrap();
+        let s = format!("Events;\t{};\n", cnt) + &mul_result.iter().map(
+            |a| {
+                format!("{};\t{};\n", a.0, a.1)
+            }
+        ).reduce(
+            |x, y| {
+                x + &y
+            }
+        ).unwrap();
+        f.write(s.as_bytes()).unwrap();
     }
 }

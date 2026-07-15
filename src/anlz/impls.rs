@@ -63,6 +63,11 @@ impl Particle for EposDictParticle {
     fn code(&self, dec: &Self::Decoder) -> i32 {
         self.id_PDG.unwrap()
     }
+
+    fn name(&self, dec: &Self::Decoder) -> String {
+        self.name.clone()
+    }
+
 }
 
 impl Particle for OscarParticle {
@@ -141,6 +146,10 @@ impl Particle for OscarParticle {
     fn is_final(&self, dct: &EposDict) -> bool {
         self.state == 0
     }
+
+    fn name(&self, dec: &Self::Decoder) -> String {
+        dec.get_name(&self.code)
+    }
 }
 
 impl HEPEvent for OSCEposBlock {
@@ -154,6 +163,10 @@ impl HEPEvent for OSCEposBlock {
 impl Particle for PHQMDParticle {
 
     type Decoder = EposDict;
+
+    fn name(&self, dec: &Self::Decoder) -> String {
+        dec.get_name(&self.code)
+    }
 
     fn code(&self, dec: &Self::Decoder) -> i32 {
         self.code
@@ -222,6 +235,7 @@ impl Particle for PHQMDParticle {
     fn momentum(&self, dec: &Self::Decoder) -> &(f64, f64, f64) {
         &self.p
     }
+
 }
 
 impl HEPEvent for PHQMDBlock {
@@ -235,6 +249,10 @@ impl HEPEvent for PHQMDBlock {
 
 impl Particle for QGSMParticle {
     type Decoder = EposDict;
+
+    fn name(&self, dec: &Self::Decoder) -> String {
+        dec.get_name(&self.code)
+    }
 
     fn momentum_energy(&self, dec: &Self::Decoder) -> f64 {
         (self.p.0.powi(2) + self.p.1.powi(2) + self.p.2.powi(2)).sqrt()
@@ -267,6 +285,7 @@ impl Particle for QGSMParticle {
     fn code(&self, dec: &Self::Decoder) -> i32 {
         self.code
     }
+
 }
 
 impl HEPEvent for QGSMBlock {
@@ -278,6 +297,10 @@ impl HEPEvent for QGSMBlock {
 
 impl Particle for HepMCParticle {
     type Decoder = EposDict;
+
+    fn name(&self, dec: &Self::Decoder) -> String {
+        dec.get_name(&self.code)
+    }
 
     fn momentum_energy(&self, dec: &Self::Decoder) -> f64 {
         (self.p.0.powi(2) + self.p.1.powi(2) + self.p.2.powi(2)).sqrt()
@@ -338,6 +361,7 @@ impl Particle for HepMCParticle {
     fn code(&self, dec: &Self::Decoder) -> i32 {
         self.code
     }
+
 }
 
 impl HEPEvent for HepMCBlock {

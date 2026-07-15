@@ -1,5 +1,6 @@
 use rayon::prelude::*;
 use std::{collections::HashSet, f64::consts::PI, fmt::Debug, sync::Arc};
+use std::collections::HashMap;
 use super::{fncs::*, impls};
 
 use crate::fmt::{oscar::{OSCEposBlock, OSCEposDataFile}, phqmd::PHQMDDataFile};
@@ -103,6 +104,8 @@ pub trait Particle {
     fn is_final(&self, dec: &Self::Decoder) -> bool;
 
     fn code(&self, dec: &Self::Decoder) -> i32;
+
+    fn name(&self, dec: &Self::Decoder) -> String ;
 }
 
 pub trait HEPEvent {
@@ -130,6 +133,54 @@ impl<'a, Event: HEPEvent> HEPEventAnalyzer<'a, Event>
 where &'a[Event]: rayon::iter::IntoParallelIterator<Item = &'a Event>
 {
     pub fn new(events: &'a [Event]) -> Self { Self{events} }
+
+    pub fn calculate_total_multiplicity(
+        &self,
+        filter: impl (Fn(&Event::P, &<Event::P as Particle>::Decoder) -> bool) + Sync,
+        dec: &<Event::P as Particle>::Decoder
+    ) -> HashMap<String, usize>
+    where
+        Event: Sync,
+        <Event as HEPEvent>::P: 'static ,
+        <Event::P as Particle>::Decoder: Sync
+    {
+        let mut res = HashMap::<String, usize>::new();
+        res.insert("Events".to_string(), self.events.len());
+        let dec = Arc::new(dec);
+        let res = self.events.par_iter().fold(
+            || { HashMap::<String, usize>::new() },
+            |mut map, event| {
+                        event.particles()
+                            .filter(
+                                |x| filter(x, dec.as_ref())
+                            )
+                            .for_each(|particle| {
+                                let name = particle.name(&dec);
+                                if let Some(x) = map.get_mut(&name) {
+                                    *x = *x+1;
+                                } else {
+                                    map.insert(name, 1);
+                                }
+                            });
+                    map
+            }
+        ).collect::<Vec<_>>().iter().fold(
+            res,
+            |mut res, cur| {
+                cur.iter().for_each(
+                    |x| {
+                        if let Some(v) = res.get_mut(x.0) {
+                            *v += x.1;
+                        } else {
+                            res.insert(x.0.clone(), *(x.1));
+                        }
+                    }
+                );
+                res
+             }
+         );
+        res
+    }
 
     pub fn calculate_particle_list(
         &self,
