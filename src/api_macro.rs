@@ -117,9 +117,11 @@ macro_rules! run_criteria_list_inner {
             let impact_filter = {
                 let impact_filter_param = impact_filter_param.clone();
                 move |e: &<$DataFile as GenericDataContainer>::Block| {
+                    println!("PARAM {:?}", impact_filter_param);
                     if let Some(imp_params) = impact_filter_param.clone() {
                         let imp = e.impact_parameter();
                         if imp <= imp_params[1] && imp >= imp_params[0] {
+                            println!("imp {}", imp);
                             true
                         } else {
                             false

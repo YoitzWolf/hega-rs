@@ -148,7 +148,7 @@ where &'a[Event]: rayon::iter::IntoParallelIterator<Item = &'a Event>
         <Event::P as Particle>::Decoder: Sync
     {
         let mut res = HashMap::<String, usize>::new();
-        res.insert("Events".to_string(), self.events.len());
+        res.insert("Events".to_string(), self.events.iter().filter(|e| { event_filter(*e) } ).count());
         let dec = Arc::new(dec);
         let res = self.events.par_iter().filter(|e| { event_filter(*e) } ).fold(
             || { HashMap::<String, usize>::new() },

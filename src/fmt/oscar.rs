@@ -18,7 +18,9 @@ pub struct OSCEposBlock {
 #[derive(Debug)]
 pub struct OSCEposBlockHeader {
     /// Count of particles in OSCAR event description
-    pub nout: usize
+    pub nout: usize,
+    /// impact parameter
+    pub impact_parameter: f64
 }
 
 #[derive(Debug)]
@@ -177,6 +179,7 @@ impl<'a, 'b> GenericDataContainer<'a, 'b> for OSCEposDataFile<'b> {
                                     }
                                     bufheader = Some(OSCEposBlockHeader {
                                         nout: tokens.first().unwrap().parse().unwrap(),
+                                        impact_parameter: 0.0, // TODO
                                     });
                                 },
                                 (6..) => {
@@ -313,6 +316,7 @@ impl<'a, 'b> GenericDataContainer<'a, 'b> for OSC97UrQMDDataFile<'b> {
                                     }
                                     bufheader = Some(Self::BlockHeader {
                                         nout: tokens[1].parse().unwrap(),
+                                        impact_parameter: tokens[2].parse().unwrap(),
                                     });
                                 },
                                 (5..) => {

@@ -160,7 +160,7 @@ impl HEPEvent for OSCEposBlock {
     }
 
     fn impact_parameter(&self) -> f64 {
-        0.0 // TODO
+        self.header.impact_parameter
     }
 }
 
