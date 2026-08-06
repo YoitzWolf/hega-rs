@@ -113,19 +113,51 @@ macro_rules! run_criteria_list_inner {
                 events
             };
             let analyzer = HEPEventAnalyzer::new(&events);
+            let impact_filter_param = $args.impact_filter.clone();
+            let impact_filter = {
+                let impact_filter_param = impact_filter_param.clone();
+                move |e: &<$DataFile as GenericDataContainer>::Block| {
+                    if let Some(imp_params) = impact_filter_param.clone() {
+                        let imp = e.impact_parameter();
+                        if imp <= imp_params[1] && imp >= imp_params[0] {
+                            true
+                        } else {
+                            false
+                        }
+                    } else {
+                        true
+                    }
+                }
+            };
             let distr_res = if $calc_target.contains(&CalcTarget::Distribution) {
-                analyzer.calculate_distribution_criteria(crate::anlz::IS_FINAL_FILTER::<<$DataFile as GenericDataContainer>::Block>, d_criteria, $dict) 
+                analyzer.calculate_distribution_criteria(
+                    impact_filter.clone(),
+                    crate::anlz::IS_FINAL_FILTER::<<$DataFile as GenericDataContainer>::Block>,
+                    d_criteria, $dict
+                )
             } else {Default::default()};
             let stat_res = if $calc_target.contains(&CalcTarget::Statistics) {
-                analyzer.calculate_criteria(crate::anlz::IS_FINAL_FILTER::<<$DataFile as GenericDataContainer>::Block>, criteria, $dict)
+                analyzer.calculate_criteria(
+                    impact_filter.clone(),
+                    crate::anlz::IS_FINAL_FILTER::<<$DataFile as GenericDataContainer>::Block>,
+                    criteria, $dict
+                )
             } else {Default::default()};
 
             let list_res = if $calc_target.contains(&CalcTarget::ParticleList) {
-                analyzer.calculate_particle_list(crate::anlz::IS_FINAL_FILTER::<<$DataFile as GenericDataContainer>::Block>, plist_crit, $dict)
+                analyzer.calculate_particle_list(
+                    impact_filter.clone(),
+                    crate::anlz::IS_FINAL_FILTER::<<$DataFile as GenericDataContainer>::Block>,
+                    plist_crit, $dict
+                )
             } else {Default::default()};
 
             let mul_res = if $calc_target.contains(&CalcTarget::Multiplicity) {
-                analyzer.calculate_total_multiplicity(crate::anlz::IS_FINAL_FILTER::<<$DataFile as GenericDataContainer>::Block>, $dict)
+                analyzer.calculate_total_multiplicity(
+                    impact_filter.clone(),
+                    crate::anlz::IS_FINAL_FILTER::<<$DataFile as GenericDataContainer>::Block>,
+                    $dict
+                )
             } else {Default::default()};
 
 

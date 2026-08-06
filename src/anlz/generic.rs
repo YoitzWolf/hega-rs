@@ -111,6 +111,8 @@ pub trait Particle {
 pub trait HEPEvent {
     type P: Particle;
     fn particles(&self) -> impl Iterator<Item=&Self::P> + Clone;
+
+    fn impact_parameter(&self) -> f64;
 }
 
 pub struct HEPEventAnalyzer<'a, Event: HEPEvent> {
@@ -136,6 +138,7 @@ where &'a[Event]: rayon::iter::IntoParallelIterator<Item = &'a Event>
 
     pub fn calculate_total_multiplicity(
         &self,
+        event_filter: impl (Fn(&Event) -> bool) + Sync,
         filter: impl (Fn(&Event::P, &<Event::P as Particle>::Decoder) -> bool) + Sync,
         dec: &<Event::P as Particle>::Decoder
     ) -> HashMap<String, usize>
@@ -147,7 +150,7 @@ where &'a[Event]: rayon::iter::IntoParallelIterator<Item = &'a Event>
         let mut res = HashMap::<String, usize>::new();
         res.insert("Events".to_string(), self.events.len());
         let dec = Arc::new(dec);
-        let res = self.events.par_iter().fold(
+        let res = self.events.par_iter().filter(|e| { event_filter(*e) } ).fold(
             || { HashMap::<String, usize>::new() },
             |mut map, event| {
                         event.particles()
@@ -184,6 +187,7 @@ where &'a[Event]: rayon::iter::IntoParallelIterator<Item = &'a Event>
 
     pub fn calculate_particle_list(
         &self,
+        event_filter: impl (Fn(&Event) -> bool) + Sync,
         filter: impl (Fn(&Event::P, &<Event::P as Particle>::Decoder) -> bool) + Sync,
         criteria: Vec<ParticleListCompiler>,
         dec: &<Event::P as Particle>::Decoder
@@ -197,7 +201,7 @@ where &'a[Event]: rayon::iter::IntoParallelIterator<Item = &'a Event>
         let results = criteria.clone().par_iter().map(
             |criteria| {
                 let mut criteria = criteria.clone();
-                self.events.iter().for_each(|event| {
+                self.events.iter().filter(|e| { event_filter(*e) } ).for_each(|event| {
                     event.particles()
                         .filter(
                             |x| filter(x, dec.as_ref())
@@ -211,33 +215,6 @@ where &'a[Event]: rayon::iter::IntoParallelIterator<Item = &'a Event>
                 criteria
             }
         ).collect::<Vec<_>>();
-        /*let results = self.events.iter().map(
-            |event| {
-                let mut criterias: Vec<_> = criteria_vec.iter().map(|x| x.clean_clone()).collect();
-                event.particles().filter(|x| {
-                    filter(x, dec.as_ref())
-                }).for_each(
-                    |p| {
-                        criterias.iter_mut().for_each(
-                            |crit| {
-                                if crit.id_filter.contains(&p.code(&dec)) {
-                                    crit.data.push(
-                                        ParticleListOutput::from_hep_particle::<Event>(&p, &dec)
-                                    )
-                                }
-                            }
-                        );
-                    }
-                );
-                criterias
-            }
-        ).collect::<Vec<_>>().iter_mut().fold(
-            criteria,
-            |mut f, mut x| {
-                f.append(&mut x);
-                f
-            }
-        );*/
         results
     }
 
@@ -245,6 +222,7 @@ where &'a[Event]: rayon::iter::IntoParallelIterator<Item = &'a Event>
     pub fn calculate_criteria // <T: Sync + ScalarCriteria<'a, <Event::P as Particle>::Decoder, Event::P>>
     (   
             &self,
+            event_filter: impl (Fn(&Event) -> bool) + Sync,
             filter: impl (Fn(&Event::P, &<Event::P as Particle>::Decoder) -> bool) + Sync,
             criteria: Vec<& (impl ScalarCriteria<'a, <Event::P as Particle>::Decoder, Event::P> +?Sized) >,//Vec<T>,
             dec: &<Event::P as Particle>::Decoder
@@ -256,7 +234,7 @@ where &'a[Event]: rayon::iter::IntoParallelIterator<Item = &'a Event>
         let headers = criteria.iter().map(|x| x.name() ).collect::<Vec<_>>();
         let criteria_vec = Arc::new(criteria);
         let dec = Arc::new(dec);
-        let results = self.events.par_iter().map(
+        let results = self.events.par_iter().filter(|e| { event_filter(*e) } ).map(
                 |event| {
                     event.particles().filter(|x| {
                         filter(x, dec.as_ref())
@@ -279,6 +257,7 @@ where &'a[Event]: rayon::iter::IntoParallelIterator<Item = &'a Event>
     pub fn calculate_distribution_criteria // <T: Sync + ScalarCriteria<'a, <Event::P as Particle>::Decoder, Event::P>>
     (   
             &self,
+            event_filter: impl (Fn(&Event) -> bool) + Sync,
             filter: impl (Fn(&Event::P, &<Event::P as Particle>::Decoder) -> bool) + Sync,
             criteria: Vec<& (impl DistributionCritetia<'a, <Event::P as Particle>::Decoder, Event::P> +?Sized) >,//Vec<T>,
             dec: &<Event::P as Particle>::Decoder,
@@ -289,7 +268,7 @@ where &'a[Event]: rayon::iter::IntoParallelIterator<Item = &'a Event>
     {
         let criteria_vec = Arc::new(criteria);
         let dec = Arc::new(dec);
-        let results = self.events.par_iter()
+        let results = self.events.par_iter().filter(|e| { event_filter(*e) } )
         .fold(
             || criteria_vec.iter().map(
                 |c|{

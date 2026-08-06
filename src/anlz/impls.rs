@@ -158,6 +158,10 @@ impl HEPEvent for OSCEposBlock {
     fn particles(&self) -> impl Iterator<Item=&OscarParticle> + Clone {
         self.event.iter()
     }
+
+    fn impact_parameter(&self) -> f64 {
+        unimplemented!() // TODO
+    }
 }
 
 impl Particle for PHQMDParticle {
@@ -244,6 +248,10 @@ impl HEPEvent for PHQMDBlock {
     fn particles(&self) -> impl Iterator<Item=&PHQMDParticle> + Clone {
         self.event.iter()
     }
+
+    fn impact_parameter(&self) -> f64 {
+        unimplemented!() // TODO
+    }
 }
 
 
@@ -292,6 +300,10 @@ impl HEPEvent for QGSMBlock {
     type P = QGSMParticle;
     fn particles(&self) -> impl Iterator<Item=&QGSMParticle> + Clone {
         self.event.iter()
+    }
+
+    fn impact_parameter(&self) -> f64 {
+        unimplemented!(); // TODO
     }
 }
 
@@ -368,5 +380,9 @@ impl HEPEvent for HepMCBlock {
     type P = HepMCParticle;
     fn particles(&self) -> impl Iterator<Item=&Self::P> + Clone {
         self.event.iter()
+    }
+
+    fn impact_parameter(&self) -> f64 {
+        self.header.impact_parameter
     }
 }

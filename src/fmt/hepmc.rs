@@ -20,7 +20,8 @@ pub struct HepMCBlockHeader {
     pub event_id: usize,
     /// Count of particles in OSCAR event description
     pub nout: usize,
-
+    /// impact parameter
+    pub impact_parameter: f64,
     /// weight
     pub weight: f64,
     
@@ -177,6 +178,7 @@ impl<'a, 'b> GenericDataContainer<'a, 'b> for HepMCDataFile<'b> {
                             bufheader = Some(Self::BlockHeader {                                        
                                 weight: 0.0,
                                 event_id: toks[1].parse()?,
+                                impact_parameter: toks[2].parse()?,
                                 nout: toks[3].parse()?,
                             });
                             Ok((header, bufheader, buf, events))

@@ -76,6 +76,10 @@ pub struct Args {
     pub filenames: Vec<String>,
 
     #[clap(short, long="output", default_value="results.csv.stat")]
-    pub o: String
+    pub o: String,
+
+    /// usage: --impact <from> <to>
+    #[clap(short, long="impact", num_args=2, value_delimiter=' ', default_value=None)]
+    pub impact_filter: Option<Vec<f64>>
 
 }
