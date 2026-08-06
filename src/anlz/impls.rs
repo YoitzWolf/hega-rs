@@ -160,7 +160,7 @@ impl HEPEvent for OSCEposBlock {
     }
 
     fn impact_parameter(&self) -> f64 {
-        unimplemented!() // TODO
+        0.0 // TODO
     }
 }
 
@@ -250,7 +250,7 @@ impl HEPEvent for PHQMDBlock {
     }
 
     fn impact_parameter(&self) -> f64 {
-        unimplemented!() // TODO
+        0.0 // TODO
     }
 }
 
@@ -303,7 +303,7 @@ impl HEPEvent for QGSMBlock {
     }
 
     fn impact_parameter(&self) -> f64 {
-        unimplemented!(); // TODO
+        0.0 // TODO
     }
 }
 
