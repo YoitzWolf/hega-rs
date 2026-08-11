@@ -72,7 +72,7 @@ macro_rules! run_criteria_list_inner {
             let criteria: Vec< &dyn ScalarCriteria<'_, _, _> > = $criteria_vec;
             let plist_crit = $plist_collector;
             let start = SystemTime::now();
-            let files = $args.filenames.iter().fold(None,
+            let files = $args.filenames().iter().fold(None,
                 |fo:Option<$DataFile>, x| {
                     println!(">> FILE READING [{}]", x);
                     let f = File::open(&x).unwrap();
@@ -97,7 +97,7 @@ macro_rules! run_criteria_list_inner {
             let end = start.elapsed().unwrap();
             println!("READING DONE: {} s", end.as_secs_f64());
             let events = {
-                let mut events = files.borrow_blocks();
+                let events = files.borrow_blocks();
                 // if $args.lab {
                 //     events.par_iter_mut().for_each(
                 //         |x|{

@@ -22,6 +22,10 @@ build: `cargo build --release`
 
 `genarg.bat` - example how to generate large FILENAMES argument for Windows
 
+```bash
+    hega-rs.exe ur-qmd-f19 -t multiplicity -o test with-files -f .\urqmd_test_0\test.f19
+```
+
 ## Output
 
 Output is defined by criteria list:

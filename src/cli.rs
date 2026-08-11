@@ -1,4 +1,7 @@
-use clap::{Parser, *};
+use std::fs::{read_to_string, File};
+use std::io::{BufRead, Read};
+use std::path::Path;
+use clap::{Parser, *, Subcommand};
 
 
 #[derive(
@@ -53,6 +56,18 @@ pub struct FileInput {
     dirname: String,
 }*/
 
+#[derive(Clone, Debug, Subcommand)]
+pub enum FileArg {
+    WithFiles {
+        #[clap(short, long, num_args = 1.., value_delimiter = ',')]
+        files: Vec<String>,
+    },
+
+    WithListFile {
+        #[clap(short, long)]
+        file: String,
+    },
+}
 
 #[derive(Parser, Debug)]
 #[command(version, about, long_about = None)]
@@ -71,9 +86,12 @@ pub struct Args {
     #[clap(short, long, default_value="default")]
     pub mode: CalcMode,
 
-    /// List of files, delimeter ','. Use "quotes" if path contains whitespaces
-    #[clap(short, long, num_args = 1.., value_delimiter = ',')]
-    pub filenames: Vec<String>,
+    // /// List of files, delimeter ','. Use "quotes" if path contains whitespaces
+    // #[clap(short, long, num_args = 1.., value_delimiter = ',')]
+    // pub filenames: Vec<String>,
+
+    #[clap(subcommand)]
+    pub with_file: FileArg,
 
     #[clap(short, long="output", default_value="results.csv.stat")]
     pub o: String,
@@ -81,5 +99,17 @@ pub struct Args {
     /// usage: --impact <from> <to>
     #[clap(short, long="impact", num_args=2, value_delimiter=' ', default_value=None)]
     pub impact_filter: Option<Vec<f64>>
+}
 
+impl Args {
+    pub fn filenames(&self) -> Vec<String> {
+        match &self.with_file {
+            FileArg::WithFiles { files } => { files.clone() }
+            FileArg::WithListFile { file } => {
+                read_to_string(Path::new(&file)).unwrap().lines().map(
+                    |line| line.to_string()
+                ).collect()
+            }
+        }
+    }
 }
