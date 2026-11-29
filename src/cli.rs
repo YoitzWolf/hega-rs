@@ -96,7 +96,9 @@ pub enum CliSubcommand {
 #[command(version, about, long_about = None)]
 pub struct CliArgs {
     #[command(subcommand)]
-    pub cmd: CliSubcommand
+    pub cmd: CliSubcommand,
+    #[clap(short, long)]
+    pub out: String,
 }
 
 

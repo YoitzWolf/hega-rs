@@ -34,7 +34,8 @@ const NU_MAX: f64 = 30.0;
 const NU_CNT: usize = 2000;
 
 fn main() {
-    let args: Args = match cli::CliArgs::parse().cmd {
+    let cliarg = cli::CliArgs::parse();
+    let args: Args = match cliarg.cmd {
         CliSubcommand::GeneratePrefs { into_file } => {
             let fmt = doku::json::Formatting {
                 objects_style: ObjectsStyle{
@@ -54,7 +55,9 @@ fn main() {
             let mut f = File::open(from_file).unwrap();
             let mut cfg = String::from("");
             f.read_to_string(&mut cfg).unwrap();
-            json5::from_str(&cfg).unwrap()
+            let mut cfg: Args = json5::from_str(&cfg).unwrap();
+            cfg.o = cliarg.out + "-" + &cfg.o;
+            cfg
         }
     };
     let dict = generate_dictionary(&args.ftype);
