@@ -3,21 +3,25 @@ mod fmt;
 mod custom_criteria;
 mod cli;
 mod api_macro;
+mod taget_configurer;
 
 use api_macro::*;
 use cli::*;
 use std::{
     collections::HashSet, f64::consts::PI, fs::File, io::{BufReader, Write}
 };
-use rayon::iter::{ParallelIterator};
-use clap::{Parser, *};
+use std::io::Read;
+use clap::Parser;
 use std::time::SystemTime;
 
-use anlz::{fncs::lab_momentum, DistributionCritetia, HEPEventAnalyzer, ScalarCriteria, StandardCriteria, StandardDistributionCriteria};
-use fmt::{decoder::EposDict, generic::GenericDataContainer, oscar::OSCEposBlock, phqmd::PHQMDBlock, qgsm::QGSMDataFile, hepmc::HepMCDataFile, hepmc::HepMCBlock};
-use crate::{anlz::{HEPEvent, StandardDistributionCriteraDefiner}, fmt::{oscar::OSC97UrQMDDataFile, phqmd::PHQMDDataFile}};
+use toml;
+use anlz::{DistributionCritetia, HEPEventAnalyzer, ScalarCriteria, StandardCriteria, StandardDistributionCriteria};
+use fmt::{generic::GenericDataContainer, qgsm::QGSMDataFile, hepmc::HepMCDataFile};
+use crate::{anlz::{HEPEvent, StandardDistributionCriteriaDefiner}, fmt::{oscar::OSC97UrQMDDataFile, phqmd::PHQMDDataFile}};
 use crate::anlz::ParticleListCompiler;
 use crate::fmt::oscar::OSCEposDataFile;
+
+
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -30,10 +34,22 @@ const NU_MAX: f64 = 30.0;
 const NU_CNT: usize = 2000;
 
 fn main() {
-    let args = cli::Args::parse();
-
+    let args: Args = match cli::CliArgs::parse().cmd {
+        CliSubcommand::GeneratePrefs { into_file } => {
+            let example=doku::to_toml::<Args>();
+            let mut f = File::create(into_file).unwrap();
+            f.write(example.as_bytes()).unwrap();
+            f.flush().unwrap();
+            return
+        }
+        CliSubcommand::LoadPrefs { from_file } => {
+            let mut f = File::open(from_file).unwrap();
+            let mut cfg = String::from("");
+            f.read_to_string(&mut cfg).unwrap();
+            toml::from_str(&cfg).unwrap()
+        }
+    };
     let dict = generate_dictionary(&args.ftype);
-
     // ANALYSER
     // println!("{:?}", args.filename);
     let calc_target = args.target.iter().collect::<HashSet<_>>();
@@ -77,45 +93,45 @@ fn main() {
                 }),
             ],
             [
-                ( StandardDistributionCriteraDefiner::PdirTheta, DEG_MIN, DEG_MAX, DEG_CNT, "N(Theta_p)".to_string() ),
-                ( StandardDistributionCriteraDefiner::PNu, NU_MIN, NU_MAX, NU_CNT, "N(Nu)".to_string() ),
-                ( StandardDistributionCriteraDefiner::PNu_selected, NU_MIN, NU_MAX, NU_CNT, "N(Nu, [p])".to_string(), arg=( {
+                ( StandardDistributionCriteriaDefiner::PdirTheta, DEG_MIN, DEG_MAX, DEG_CNT, "N(Theta_p)".to_string() ),
+                ( StandardDistributionCriteriaDefiner::PNu, NU_MIN, NU_MAX, NU_CNT, "N(Nu)".to_string() ),
+                ( StandardDistributionCriteriaDefiner::PNu_selected, NU_MIN, NU_MAX, NU_CNT, "N(Nu, [p])".to_string(), arg=( {
                     let code = dict.get_particle_code("Proton").unwrap();
                     vec![code]
                 }, ) ),
-                ( StandardDistributionCriteraDefiner::PNu_selected, NU_MIN, NU_MAX, NU_CNT, "N(Nu, [~p])".to_string(), arg=( {
+                ( StandardDistributionCriteriaDefiner::PNu_selected, NU_MIN, NU_MAX, NU_CNT, "N(Nu, [~p])".to_string(), arg=( {
                     let code = dict.get_particle_code("Proton").unwrap();
                     vec![-code]
                 }, ) ),
-                ( StandardDistributionCriteraDefiner::PNu_selected, NU_MIN, NU_MAX, NU_CNT, "N(Nu, [n])".to_string(), arg=( {
+                ( StandardDistributionCriteriaDefiner::PNu_selected, NU_MIN, NU_MAX, NU_CNT, "N(Nu, [n])".to_string(), arg=( {
                     let code = dict.get_particle_code("Neutron").unwrap();
                     vec![code]
                 }, ) ),
-                ( StandardDistributionCriteraDefiner::PNu_selected, NU_MIN, NU_MAX, NU_CNT, "N(Nu, [~n])".to_string(), arg=( {
+                ( StandardDistributionCriteriaDefiner::PNu_selected, NU_MIN, NU_MAX, NU_CNT, "N(Nu, [~n])".to_string(), arg=( {
                     let code = dict.get_particle_code("Neutron").unwrap();
                     vec![-code]
                 }, ) ),
-                ( StandardDistributionCriteraDefiner::PNu_selected, NU_MIN, NU_MAX, NU_CNT, "N(Nu, [pi0])".to_string(), arg=( {
+                ( StandardDistributionCriteriaDefiner::PNu_selected, NU_MIN, NU_MAX, NU_CNT, "N(Nu, [pi0])".to_string(), arg=( {
                     let code = dict.get_particle_code("pi0").unwrap();
                     vec![code]
                 }, ) ),
-                ( StandardDistributionCriteraDefiner::PNu_selected, NU_MIN, NU_MAX, NU_CNT, "N(Nu, [pi+])".to_string(), arg=( {
+                ( StandardDistributionCriteriaDefiner::PNu_selected, NU_MIN, NU_MAX, NU_CNT, "N(Nu, [pi+])".to_string(), arg=( {
                     let code = dict.get_particle_code("pi+").unwrap();
                     vec![code]
                 }, ) ),
-                ( StandardDistributionCriteraDefiner::PNu_selected, NU_MIN, NU_MAX, NU_CNT, "N(Nu, [pi-])".to_string(), arg=( {
+                ( StandardDistributionCriteriaDefiner::PNu_selected, NU_MIN, NU_MAX, NU_CNT, "N(Nu, [pi-])".to_string(), arg=( {
                     let code = dict.get_particle_code("pi-").unwrap();
                     vec![code]
                 }, ) ),
-                ( StandardDistributionCriteraDefiner::PNu_selected, NU_MIN, NU_MAX, NU_CNT, "N(Nu, [K+])".to_string(), arg=( {
+                ( StandardDistributionCriteriaDefiner::PNu_selected, NU_MIN, NU_MAX, NU_CNT, "N(Nu, [K+])".to_string(), arg=( {
                     let code = dict.get_particle_code("K+").unwrap();
                     vec![code]
                 }, ) ),
-                ( StandardDistributionCriteraDefiner::PNu_selected, NU_MIN, NU_MAX, NU_CNT, "N(Nu, [K-])".to_string(), arg=( {
+                ( StandardDistributionCriteriaDefiner::PNu_selected, NU_MIN, NU_MAX, NU_CNT, "N(Nu, [K-])".to_string(), arg=( {
                     let code = dict.get_particle_code("K-").unwrap();
                     vec![code]
                 }, ) ),
-                ( StandardDistributionCriteraDefiner::PNu_selected, NU_MIN, NU_MAX, NU_CNT, "N(Nu, [K0])".to_string(), arg=( {
+                ( StandardDistributionCriteriaDefiner::PNu_selected, NU_MIN, NU_MAX, NU_CNT, "N(Nu, [K0])".to_string(), arg=( {
                     let code = dict.get_particle_code("K0").unwrap();
                     vec![code]
                 }, ) )
@@ -154,7 +170,7 @@ fn main() {
     if calc_target.contains(&CalcTarget::Distribution) {
         let suff = args.o.clone();
         distr_results.iter().for_each(
-            |((pref, size, bins, vals))| {
+            |(pref, size, bins, vals)| {
                 let mut f = File::create(format!("{}{}-{}-{}", sysprx, pref, size, suff)).unwrap();
                 f.write(
                     format!(

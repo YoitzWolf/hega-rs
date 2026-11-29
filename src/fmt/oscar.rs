@@ -1,5 +1,6 @@
 use std::error::Error;
 use std::io::prelude::*;
+use log::warn;
 use with_position::{WithPosition, Position};
 
 use super::decoder::EposDict;
@@ -69,10 +70,12 @@ impl<'a> TryFrom<[&'a str; 12]> for OscarParticle {
             mass:   value[7].parse()?,
             coords: (value[8].parse()?, value[9].parse()?, value[10].parse()?),
             time:   value[11].parse()?,
-            
             //echarge: 0.,
             //contains: None,
         };
+        if (s.p.0 == 0.0 && s.p.1 == 0.0 && s.p.2 == 0.0 && s.p0 == 0.0) && s.mass == 0.0 {
+            println!("Warning: particle with zero mass and p0 with code {}", s.code)
+        }
         Ok(s)
     }
 }

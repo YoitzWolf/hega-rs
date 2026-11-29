@@ -92,6 +92,9 @@ impl<'a> TryFrom<[&'a str; 11]> for QGSMParticle {
             // velue[9] is unknown in QGSM data, //TODO
             mass: value[10].parse()?
         };
+        if (s.p.0 == 0.0 && s.p.1 == 0.0 && s.p.2 == 0.0 && s.p_lab_z == 0.0) && s.mass == 0.0 {
+            println!("Warning: particle with zero mass and p0 with code {}", s.code)
+        }
         Ok(s)
     }
 }

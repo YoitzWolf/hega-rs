@@ -16,3 +16,4 @@ results.csv.stat
 *.stat
 *.statistics
 log
+prefs_example.toml

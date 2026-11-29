@@ -1,5 +1,9 @@
 # High Energy (Physics) Generator Analyser
 
+## IMPORTANT
+
+from `version = "0.4.0"` crate version old cli is not working anymore!
+
 **Formats:**
 
 - EPOS4+ (OSC1999A)
@@ -20,32 +24,15 @@ build: `cargo build --release`
 
 `hega-rs.exe --help`
 
-`genarg.bat` - example how to generate large FILENAMES argument for Windows
-
-```bash
-    hega-rs.exe ur-qmd-f19 -t multiplicity -o test with-files -f .\urqmd_test_0\test.f19
-```
+Generate preference file with current subcommand, after modify it due its inner coments. 
 
 ## Output
 
-Output is defined by criteria list:
+Output is defined by criteria list inside code.
 
-```rust
-    let criteria = vec![
-        StandardCriteria::FinEnergy,
-        StandardCriteria::ECharge,
-        StandardCriteria::BCharge,
-        StandardCriteria::LCharge,
-        StandardCriteria::PseudorapidityFilterCnt(-0.5, 0.5),
-        StandardCriteria::PseudorapidityFilterCnt(-1.0, 1.0),
-        StandardCriteria::PseudorapidityFilterCnt(-1.5, 1.5),
-        
-    ];
-```
+And output file name is defined with `o` option in configuration .toml file.
 
-And output file name is defined with `-o` option
-
-The result is csv file where each line describes an event:
+The result for `statistics` target is csv file where each line describes an event:
 
 ```csv
     FinEnergy;	ECharge;	BCharge;	LCharge;	PseudorapidityFilterCnt(-0.5, 0.5);	PseudorapidityFilterCnt(-1.0, 1.0);	PseudorapidityFilterCnt(-1.5, 1.5)

@@ -2,10 +2,11 @@ use std::fs::{read_to_string, File};
 use std::io::{BufRead, Read};
 use std::path::Path;
 use clap::{Parser, *, Subcommand};
-
+use serde::{Deserialize, Serialize};
+use doku::Document;
 
 #[derive(
-    clap::ValueEnum, Clone, Debug, Default
+    doku::Document, Serialize, Deserialize, Clone, Debug, Default, ValueEnum
 )]
 pub enum AcceptedTypes {
     #[default]
@@ -17,18 +18,18 @@ pub enum AcceptedTypes {
 }
 
 #[derive(
-    clap::ValueEnum, Clone, Debug, Default, PartialEq, Eq, Hash
+    doku::Document, Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq, Hash
 )]
 pub enum CalcTarget {
     #[default]
     Statistics,
-    Distribution,
-    ParticleList,
-    Multiplicity
+    Distribution, //{config: String},
+    ParticleList, //{config: String},
+    Multiplicity, //{config: String}
 }
 
 #[derive(
-    clap::ValueEnum, Clone, Debug, Default, PartialEq, Eq, Hash
+    doku::Document, Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq, Hash
 )]
 pub enum CalcMode {
     /// final result checkout
@@ -44,61 +45,59 @@ pub enum CalcMode {
     InTime
 }
 
-/*
-#[derive(Debug, clap::Args)]
-#[group(required = true, multiple = false)]
-pub struct FileInput {
-    #[default]
-    #[clap(short, long, value_parser, num_args = 1.., value_delimiter = ' ')]
-    filenames: Vec<String>,
-    
-    #[clap(short, long, value_parser, num_args = 1.., value_delimiter = ' ')]
-    dirname: String,
-}*/
-
-#[derive(Clone, Debug, Subcommand)]
+#[derive(doku::Document, Serialize, Deserialize, Clone, Debug)]
 pub enum FileArg {
     WithFiles {
-        #[clap(short, long, num_args = 1.., value_delimiter = ',')]
         files: Vec<String>,
     },
 
     WithListFile {
-        #[clap(short, long)]
         file: String,
     },
 }
 
-#[derive(Parser, Debug)]
+#[derive(Subcommand, Debug, Clone)]
+pub enum CliSubcommand {
+    /// Generate config file with preference description in toml format
+    GeneratePrefs {
+        #[clap(short, long, default_value="hega_cfg.toml")]
+        into_file: String
+    },
+    /// Load config file in toml format
+    LoadPrefs{
+        #[clap(short, long, default_value="hega_cfg.toml")]
+        from_file: String
+    },
+}
+
+#[derive(Parser, Debug, Clone)]
 #[command(version, about, long_about = None)]
+pub struct CliArgs {
+    #[command(subcommand)]
+    pub cmd: CliSubcommand
+}
+
+
+#[derive(doku::Document, Serialize, Deserialize, Clone, Debug)]
 pub struct Args {
     /// Type of file
     pub ftype: AcceptedTypes,
 
-    // Take if need to check in Lab system [change Pz momentum]
-    // #[clap(long)]
-    // pub lab: bool,
-
     /// List of calculation targets
-    #[clap(short, long, num_args = 1.., value_delimiter = ',', default_value="statistics")]
     pub target: Vec<CalcTarget>,
 
-    #[clap(short, long, default_value="default")]
-    pub mode: CalcMode,
+    // /// Calculation Mode
+    // #[toml_example(enum)]
+    // pub mode: CalcMode,
 
-    // /// List of files, delimeter ','. Use "quotes" if path contains whitespaces
-    // #[clap(short, long, num_args = 1.., value_delimiter = ',')]
-    // pub filenames: Vec<String>,
-
-    #[clap(subcommand)]
+    /// input file configuration
     pub with_file: FileArg,
 
-    #[clap(short, long="output", default_value="results.csv.stat")]
+    /// output file suffix
     pub o: String,
 
-    /// usage: --impact <from> <to>
-    #[clap(short, long="impact", num_args=2, value_delimiter=' ', default_value=None)]
-    pub impact_filter: Option<Vec<f64>>
+    /// impact parameter filter
+    pub impact_filter: Option<[f64; 2]>
 }
 
 impl Args {

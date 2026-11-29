@@ -98,6 +98,9 @@ impl<'a> TryFrom<[&'a str; 10]> for HepMCParticle {
             mass: value[8].parse().unwrap(),
             status: value[9].parse().unwrap(),
         };
+        if s.energy == 0.0 {
+            println!("Warning: particle with zero energy with code {}", s.code)
+        }
         Ok(s)
     }
 }

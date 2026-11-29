@@ -54,6 +54,9 @@ impl<'a> TryFrom<[&'a str; 9]> for PHQMDParticle {
             E:      value[5].parse()?,
             id:     value[8].parse()?,
         };
+        if s.E == 0.0 {
+            println!("Warning: particle with zero energy with code {}", s.code)
+        }
         Ok(s)
     }
 }

@@ -1,6 +1,7 @@
 use rayon::prelude::*;
 use std::{collections::HashSet, f64::consts::PI, fmt::Debug, sync::Arc};
 use std::collections::HashMap;
+use serde::{Deserialize, Deserializer, Serialize};
 use super::{fncs::*, impls};
 
 use crate::fmt::{oscar::{OSCEposBlock, OSCEposDataFile}, phqmd::PHQMDDataFile};
@@ -14,7 +15,7 @@ where T: Particle<Decoder = S> + 'static,
     fn name(&self) -> String;
 }
 
-#[derive(Debug, PartialEq, Clone)]
+#[derive(Debug, PartialEq, Clone, serde::Serialize, serde::Deserialize)]
 pub enum StandardCriteria {
     FinEnergy,
     ECharge,
@@ -369,7 +370,7 @@ pub struct ParticleCodeSelector {
     codes: HashSet<i64>
 }
 
-pub enum StandardDistributionCriteraDefiner<Event: HEPEvent> {
+pub enum StandardDistributionCriteriaDefiner<Event: HEPEvent> {
 
     /// distribution of particle momentum angle direction
     /// angle theta - between P and Z vectors
@@ -381,6 +382,18 @@ pub enum StandardDistributionCriteraDefiner<Event: HEPEvent> {
     PNu_selected(Vec<i32>),
     PTheta_selected(Vec<i32>),
     Custom(Box::<dyn (Fn(&Event::P, &<Event::P as Particle>::Decoder) -> f64) + Sync + Send>)
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub enum StandardDistributionCriteriaDefinerBlueprint {
+
+    /// distribution of particle momentum angle direction
+    /// angle theta - between P and Z vectors
+    /// bin : -pi, pi
+    /// bin value: counter
+    PdirTheta,
+    /// pseudorapidity distribution
+    PNu,
 }
 
 #[macro_export]
@@ -425,7 +438,7 @@ fn test_dcrit_macro_creation() {
 
 
 pub struct StandardDistributionCriteria<Event: HEPEvent> {
-    definer: StandardDistributionCriteraDefiner<Event>,
+    definer: StandardDistributionCriteriaDefiner<Event>,
     min: f64,
     max: f64,
     dx: f64,
@@ -434,7 +447,7 @@ pub struct StandardDistributionCriteria<Event: HEPEvent> {
 }
 
 impl<Event: HEPEvent> StandardDistributionCriteria<Event> {
-    pub fn new(definer: StandardDistributionCriteraDefiner<Event>,
+    pub fn new(definer: StandardDistributionCriteriaDefiner<Event>,
                min: f64, max: f64, bin_cnt: usize, name: String
     ) -> Self {
         let dx: f64 = (max - min) / (bin_cnt as f64);
@@ -458,7 +471,7 @@ impl<Event: HEPEvent> StandardDistributionCriteria<Event> {
 
 #[test]
 pub fn cuttest() {
-    let s = StandardDistributionCriteria::new(StandardDistributionCriteraDefiner::PNu::<OSCEposBlock>, 0., PI+0.1, 2, "123".to_string());
+    let s = StandardDistributionCriteria::new(StandardDistributionCriteriaDefiner::PNu::<OSCEposBlock>, 0., PI+0.1, 2, "123".to_string());
     println!("{:?}", s.get_bins());
 }
 
@@ -496,24 +509,24 @@ impl<'a, S, Event: HEPEvent> DistributionCritetia<'a, S, Event::P> for StandardD
         // let max = self.bins[bin_cnt-1usize].1;
         // let dx: f64 = (min - max) / (bin_cnt as f64);
         let value = match &self.definer {
-            StandardDistributionCriteraDefiner::PdirTheta => {
+            StandardDistributionCriteriaDefiner::PdirTheta => {
                 let (x, y, z) = p.momentum(dec);
                 ( (z) / ((x*x+y*y+z*z).sqrt()) ).acos()
             },
-            StandardDistributionCriteraDefiner::PNu => {
+            StandardDistributionCriteriaDefiner::PNu => {
                 pseudorapidity(p.momentum(dec))
             },
-            StandardDistributionCriteraDefiner::PNu_selected(v) => {
+            StandardDistributionCriteriaDefiner::PNu_selected(v) => {
                 if v.contains(&p.code(dec)) {
                     pseudorapidity(p.momentum(dec))
                 } else {
                     self.max + self.dx + self.dx
                 }
             }
-            StandardDistributionCriteraDefiner::Custom(cst) => {
+            StandardDistributionCriteriaDefiner::Custom(cst) => {
                 cst.as_ref()(p, dec)
             },
-            StandardDistributionCriteraDefiner::PTheta_selected(v) => {
+            StandardDistributionCriteriaDefiner::PTheta_selected(v) => {
                 if v.contains(&p.code(dec)) {
                     let (x, y, z) = p.momentum(dec);
                     ( (z) / ((x*x+y*y+z*z).sqrt()) ).acos()
@@ -532,7 +545,7 @@ impl<'a, S, Event: HEPEvent> DistributionCritetia<'a, S, Event::P> for StandardD
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ParticleListOutput {
     pub id: i32,
     pub mass: f64,
@@ -554,7 +567,7 @@ impl ParticleListOutput {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ParticleListCompiler {
     pub id_filter: HashSet<i32>,
     pub data: Vec<ParticleListOutput>,
