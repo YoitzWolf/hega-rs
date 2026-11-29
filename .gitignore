@@ -17,3 +17,5 @@ results.csv.stat
 *.statistics
 log
 prefs_example.toml
+*.json
+*.json5

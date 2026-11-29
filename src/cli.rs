@@ -3,7 +3,7 @@ use std::io::{BufRead, Read};
 use std::path::Path;
 use clap::{Parser, *, Subcommand};
 use serde::{Deserialize, Serialize};
-use doku::Document;
+use doku::*;
 
 #[derive(
     doku::Document, Serialize, Deserialize, Clone, Debug, Default, ValueEnum
@@ -14,18 +14,25 @@ pub enum AcceptedTypes {
     UrQmdF19,
     PHQMD,
     QGSM,
-    HepMC,
+    HepMC
 }
 
 #[derive(
     doku::Document, Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq, Hash
 )]
+pub struct CrossSectionConfig {
+    pub angle: usize
+}
+
+#[derive(
+    doku::Document, Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash
+)]
 pub enum CalcTarget {
-    #[default]
-    Statistics,
+    Statistics  ,
     Distribution, //{config: String},
     ParticleList, //{config: String},
     Multiplicity, //{config: String}
+    CrossSection(CrossSectionConfig)
 }
 
 #[derive(
@@ -85,10 +92,6 @@ pub struct Args {
 
     /// List of calculation targets
     pub target: Vec<CalcTarget>,
-
-    // /// Calculation Mode
-    // #[toml_example(enum)]
-    // pub mode: CalcMode,
 
     /// input file configuration
     pub with_file: FileArg,

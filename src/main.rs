@@ -3,7 +3,7 @@ mod fmt;
 mod custom_criteria;
 mod cli;
 mod api_macro;
-mod taget_configurer;
+// mod taget_configurer;
 
 use api_macro::*;
 use cli::*;
@@ -11,10 +11,9 @@ use std::{
     collections::HashSet, f64::consts::PI, fs::File, io::{BufReader, Write}
 };
 use std::io::Read;
-use clap::Parser;
+use clap::{Arg, Parser};
 use std::time::SystemTime;
-
-use toml;
+use doku::json::ObjectsStyle;
 use anlz::{DistributionCritetia, HEPEventAnalyzer, ScalarCriteria, StandardCriteria, StandardDistributionCriteria};
 use fmt::{generic::GenericDataContainer, qgsm::QGSMDataFile, hepmc::HepMCDataFile};
 use crate::{anlz::{HEPEvent, StandardDistributionCriteriaDefiner}, fmt::{oscar::OSC97UrQMDDataFile, phqmd::PHQMDDataFile}};
@@ -36,7 +35,15 @@ const NU_CNT: usize = 2000;
 fn main() {
     let args: Args = match cli::CliArgs::parse().cmd {
         CliSubcommand::GeneratePrefs { into_file } => {
-            let example=doku::to_toml::<Args>();
+            let fmt = doku::json::Formatting {
+                objects_style: ObjectsStyle{
+                    surround_keys_with_quotes: false,
+                    use_comma_as_separator: true,
+                },
+                values_style: doku::json::ValuesStyle::Comment("Default value: ".into()),
+                ..Default::default()
+            };
+            let example = doku::to_json_fmt::<Args>(&fmt);
             let mut f = File::create(into_file).unwrap();
             f.write(example.as_bytes()).unwrap();
             f.flush().unwrap();
@@ -46,7 +53,7 @@ fn main() {
             let mut f = File::open(from_file).unwrap();
             let mut cfg = String::from("");
             f.read_to_string(&mut cfg).unwrap();
-            toml::from_str(&cfg).unwrap()
+            json5::from_str(&cfg).unwrap()
         }
     };
     let dict = generate_dictionary(&args.ftype);
@@ -56,6 +63,7 @@ fn main() {
     println!(">>>> {:?}", calc_target);
     
     let start = SystemTime::now();
+
     let (scalar_results, distr_results, list_resutls, mut mul_result) =  {
         run_criteria_list!(
             &args,
