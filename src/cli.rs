@@ -1,4 +1,5 @@
 use std::fs::{read_to_string, File};
+use std::hash::{Hash, Hasher};
 use std::io::{BufRead, Read};
 use std::path::Path;
 use clap::{Parser, *, Subcommand};
@@ -18,10 +19,22 @@ pub enum AcceptedTypes {
 }
 
 #[derive(
-    doku::Document, Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq, Hash
+    doku::Document, Serialize, Deserialize, Clone, Debug, Default, PartialEq
 )]
 pub struct CrossSectionConfig {
-    pub angle: usize
+    pub particles: Vec<String>,
+    pub angles: (f64, f64),
+    pub n: usize
+}
+
+impl Eq for CrossSectionConfig {}
+
+impl Hash for CrossSectionConfig {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.angles.0.to_bits().hash(state);
+        self.angles.1.to_bits().hash(state);
+        self.n.hash(state);
+    }
 }
 
 #[derive(
@@ -30,27 +43,29 @@ pub struct CrossSectionConfig {
 pub enum CalcTarget {
     Statistics  ,
     Distribution, //{config: String},
-    ParticleList, //{config: String},
+    ParticleList{
+        names: Vec<String>,
+    }, //{config: String},
     Multiplicity, //{config: String}
-    CrossSection(CrossSectionConfig)
+    // CrossSection(CrossSectionConfig)
 }
 
-#[derive(
-    doku::Document, Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq, Hash
-)]
-pub enum CalcMode {
-    /// final result checkout
-    #[default]
-    Default,
-    /// calculate checkout to each timestep.
-    /// 
-    /// will cause error, if tryed to used with 
-    /// non-history format (ROOT).
-    /// 
-    /// timesteps calculated as times, where no changes occured, i.e. 
-    /// no decays, no collision, borning or annigilating particles.
-    InTime
-}
+// #[derive(
+//     doku::Document, Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq, Hash
+// )]
+// pub enum CalcMode {
+//     /// final result checkout
+//     #[default]
+//     Default,
+//     /// calculate checkout to each timestep.
+//     ///
+//     /// will cause error, if tryed to used with
+//     /// non-history format (ROOT).
+//     ///
+//     /// timesteps calculated as times, where no changes occured, i.e.
+//     /// no decays, no collision, borning or annigilating particles.
+//     InTime
+// }
 
 #[derive(doku::Document, Serialize, Deserialize, Clone, Debug)]
 pub enum FileArg {

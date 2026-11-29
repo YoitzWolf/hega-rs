@@ -2,9 +2,11 @@ use rayon::prelude::*;
 use std::{collections::HashSet, f64::consts::PI, fmt::Debug, sync::Arc};
 use std::collections::HashMap;
 use serde::{Deserialize, Deserializer, Serialize};
+use crate::cli::CrossSectionConfig;
 use super::{fncs::*, impls};
 
 use crate::fmt::{oscar::{OSCEposBlock, OSCEposDataFile}, phqmd::PHQMDDataFile};
+use crate::fmt::decoder::{EposDictParticle, EposDict};
 
 pub trait ScalarCriteria<'a, S, T>: Send + Sync//: PartialEq + Debug + Clone + Send
 where T: Particle<Decoder = S> + 'static,
@@ -337,6 +339,42 @@ where &'a[Event]: rayon::iter::IntoParallelIterator<Item = &'a Event>
         ).collect::<Vec::<_>>();
         results
     }
+
+    /*pub fn calculate_crossections<P>(
+        &self,
+        crosses_configs: Vec<CrossSectionConfig>,
+        event_filter: impl (Fn(&Event) -> bool) + Sync,
+        filter: impl (Fn(&Event::P, &<Event::P as Particle>::Decoder) -> bool) + Sync,
+        dec: &EposDict
+    ) -> HashMap<String, usize>
+    where
+        Event: HEPEvent<P=P>,
+        P: Particle<Decoder = EposDict> + 'static,
+        // <Event::P as Particle>::Decoder = EposDictParticle
+    {
+
+        for cross_cfg in crosses_configs {
+            let name = format!("inv-crossection-{:?}-{:?}-{:?}", cross_cfg.particles, cross_cfg.angles, cross_cfg.n);
+            let h =  (cross_cfg.angles.1 - cross_cfg.angles.0) / cross_cfg.n as f64;
+            let cross_vec = (0..cross_cfg.n).map(|i| { i as f64 * h + cross_cfg.angles.0}).collect::<Vec<f64>>();
+            let pids = cross_cfg.particles.iter().map(
+                |name| {
+                    dec.get_particle_code(&name)
+                }
+            ).collect::<Vec<_>>();
+            // let dec = Arc::new(dec.clone());
+            self.events.par_iter()
+                .filter(|e| { event_filter(*e) } )
+                .map({
+                        |event| {
+                            let mut part = event.particles().filter(|x| filter(x, dec));
+
+                        }
+                    }
+                );
+        }
+        todo!()
+    }*/
 }
 
 /// Distribution criteria trait
@@ -550,20 +588,49 @@ pub struct ParticleListOutput {
     pub id: i32,
     pub mass: f64,
     pub q_charge: f64,
-    pub p: f64,
-    pub beta: f64
+    pub p_z: f64,
+    pub p_t: f64,
+    pub E: f64,
+    pub beta: f64,
+    pub gamma: f64,
+    pub y: f64,
+    pub angle: f64,
+
 }
 
 impl ParticleListOutput {
     pub fn from_hep_particle<Event: HEPEvent>(value: &Event::P, d: &<Event::P as Particle>::Decoder) -> Self
     {
+        let (px, py, pz) = *value.momentum(d);
+        let pt = (px.powi(2) + py.powi(2)).sqrt();
         Self {
             id: value.code(d),
             mass: value.mass_energy(d),
             q_charge: value.e_charge(d),
-            p: value.momentum_energy(d),
+            p_z: pz,
+            p_t: pt,
+            E: value.energy(d),
             beta: beta(value, d),
+            gamma: gamma(value, d),
+            y: rapidity(value, d),
+            angle: (pt / value.momentum_energy(d)).asin(),
         }
+    }
+
+    pub fn as_csv(&self) -> String {
+        format!(
+            "{};{};{};{};{};{};{};{};{};{};",
+            self.id,
+            self.mass,
+            self.q_charge,
+            self.p_z,
+            self.p_t,
+            self.E,
+            self.beta,
+            self.gamma,
+            self.y,
+            self.angle
+        )
     }
 }
 

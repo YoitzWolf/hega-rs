@@ -146,7 +146,7 @@ macro_rules! run_criteria_list_inner {
                 )
             } else {Default::default()};
 
-            let list_res = if $calc_target.contains(&CalcTarget::ParticleList) {
+            let list_res = if plist_crit.len() != 0 {
                 analyzer.calculate_particle_list(
                     impact_filter.clone(),
                     crate::anlz::IS_FINAL_FILTER::<<$DataFile as GenericDataContainer>::Block>,
@@ -162,7 +162,19 @@ macro_rules! run_criteria_list_inner {
                 )
             } else {Default::default()};
 
-
+            /*let cross_sections_res = {
+                let crosses_configs = $calc_target.iter()
+                    .filter(|x| if let &CalcTarget::CrossSection(_) = x {true} else {false} )
+                    .map(|x| if let &CalcTarget::CrossSection(c) = &x {c.clone()} else {panic!("Invalid Cross Section config selection")})
+                    .collect::<Vec<_>>();
+                let crosses = analyzer.calculate_crossections (
+                    crosses_configs,
+                    impact_filter.clone(),
+                    crate::anlz::IS_FINAL_FILTER::<<$DataFile as GenericDataContainer>::Block>,
+                    $dict
+                );
+                Some(crosses)
+            };*/
             (stat_res, distr_res, list_res, mul_res)
         }
     };

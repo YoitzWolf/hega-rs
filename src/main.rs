@@ -14,6 +14,7 @@ use std::io::Read;
 use clap::{Arg, Parser};
 use std::time::SystemTime;
 use doku::json::ObjectsStyle;
+use serde::Serialize;
 use anlz::{DistributionCritetia, HEPEventAnalyzer, ScalarCriteria, StandardCriteria, StandardDistributionCriteria};
 use fmt::{generic::GenericDataContainer, qgsm::QGSMDataFile, hepmc::HepMCDataFile};
 use crate::{anlz::{HEPEvent, StandardDistributionCriteriaDefiner}, fmt::{oscar::OSC97UrQMDDataFile, phqmd::PHQMDDataFile}};
@@ -59,12 +60,54 @@ fn main() {
     let dict = generate_dictionary(&args.ftype);
     // ANALYSER
     // println!("{:?}", args.filename);
-    let calc_target = args.target.iter().collect::<HashSet<_>>();
+    let calc_target = &args.target; // .iter().collect::<HashSet<_>>();
     println!(">>>> {:?}", calc_target);
     
     let start = SystemTime::now();
 
-    let (scalar_results, distr_results, list_resutls, mut mul_result) =  {
+    let p_list_compilers = args.target.iter().filter(
+        |x| if let CalcTarget::ParticleList {names} = x { names.len() > 0 } else {false}
+    ).map(
+        |x| {
+            if let CalcTarget::ParticleList {names} = x {
+                let codes = names.iter().map(
+                    |name| {
+                        let code = dict.get_particle_code(&name);
+                        if let Some(code) = code {
+                            code
+                        } else {
+                            panic!("Invalid particle name, Use names from dictionaries or [-<name>] for antiparticles")
+                        }
+                    }
+                ).collect::<HashSet<i32>>();
+                ParticleListCompiler::new(codes)
+            } else {panic!("Invalid particle list compiler work, check ParticleList target config or open issue")}
+        }
+    ).collect::<Vec<_>>();
+
+    // vec![
+    //     ParticleListCompiler::new( {
+    //         let code = dict.get_particle_code("Proton").unwrap();
+    //         let mut set = HashSet::new();
+    //         set.insert(-code);
+    //         set
+    //     }),
+    //     ParticleListCompiler::new( {
+    //         let code = dict.get_particle_code("Proton").unwrap();
+    //         let mut set = HashSet::new();
+    //         set.insert(code);
+    //         set
+    //     }),
+    // ];
+    let particle_list_flag = p_list_compilers.len();
+
+    let (
+        scalar_results,
+        distr_results,
+        list_resutls,
+        mut mul_result,
+        // cross_sections,
+    ) =  {
         run_criteria_list!(
             &args,
             &dict,
@@ -86,67 +129,21 @@ fn main() {
                 &StandardCriteria::PseudorapidityFilterCnt(4.4, 5.8),
                 &StandardCriteria::PseudorapidityFilterCnt(-5.8, -4.4),
             ],
-            vec![
-                ParticleListCompiler::new( {
-                    let code = dict.get_particle_code("Proton").unwrap();
-                    let mut set = HashSet::new();
-                    set.insert(-code);
-                    set
-                }),
-                ParticleListCompiler::new( {
-                    let code = dict.get_particle_code("Proton").unwrap();
-                    let mut set = HashSet::new();
-                    set.insert(code);
-                    set
-                }),
-            ],
+            p_list_compilers,
             [
                 ( StandardDistributionCriteriaDefiner::PdirTheta, DEG_MIN, DEG_MAX, DEG_CNT, "N(Theta_p)".to_string() ),
                 ( StandardDistributionCriteriaDefiner::PNu, NU_MIN, NU_MAX, NU_CNT, "N(Nu)".to_string() ),
-                ( StandardDistributionCriteriaDefiner::PNu_selected, NU_MIN, NU_MAX, NU_CNT, "N(Nu, [p])".to_string(), arg=( {
+                ( StandardDistributionCriteriaDefiner::PTheta_selected, DEG_MIN, DEG_MAX, DEG_CNT, "N(Nu, [p])".to_string(), arg=( {
                     let code = dict.get_particle_code("Proton").unwrap();
                     vec![code]
                 }, ) ),
-                ( StandardDistributionCriteriaDefiner::PNu_selected, NU_MIN, NU_MAX, NU_CNT, "N(Nu, [~p])".to_string(), arg=( {
+                ( StandardDistributionCriteriaDefiner::PTheta_selected, DEG_MIN, DEG_MAX, DEG_CNT, "N(Nu, [~p])".to_string(), arg=( {
                     let code = dict.get_particle_code("Proton").unwrap();
                     vec![-code]
-                }, ) ),
-                ( StandardDistributionCriteriaDefiner::PNu_selected, NU_MIN, NU_MAX, NU_CNT, "N(Nu, [n])".to_string(), arg=( {
-                    let code = dict.get_particle_code("Neutron").unwrap();
-                    vec![code]
-                }, ) ),
-                ( StandardDistributionCriteriaDefiner::PNu_selected, NU_MIN, NU_MAX, NU_CNT, "N(Nu, [~n])".to_string(), arg=( {
-                    let code = dict.get_particle_code("Neutron").unwrap();
-                    vec![-code]
-                }, ) ),
-                ( StandardDistributionCriteriaDefiner::PNu_selected, NU_MIN, NU_MAX, NU_CNT, "N(Nu, [pi0])".to_string(), arg=( {
-                    let code = dict.get_particle_code("pi0").unwrap();
-                    vec![code]
-                }, ) ),
-                ( StandardDistributionCriteriaDefiner::PNu_selected, NU_MIN, NU_MAX, NU_CNT, "N(Nu, [pi+])".to_string(), arg=( {
-                    let code = dict.get_particle_code("pi+").unwrap();
-                    vec![code]
-                }, ) ),
-                ( StandardDistributionCriteriaDefiner::PNu_selected, NU_MIN, NU_MAX, NU_CNT, "N(Nu, [pi-])".to_string(), arg=( {
-                    let code = dict.get_particle_code("pi-").unwrap();
-                    vec![code]
-                }, ) ),
-                ( StandardDistributionCriteriaDefiner::PNu_selected, NU_MIN, NU_MAX, NU_CNT, "N(Nu, [K+])".to_string(), arg=( {
-                    let code = dict.get_particle_code("K+").unwrap();
-                    vec![code]
-                }, ) ),
-                ( StandardDistributionCriteriaDefiner::PNu_selected, NU_MIN, NU_MAX, NU_CNT, "N(Nu, [K-])".to_string(), arg=( {
-                    let code = dict.get_particle_code("K-").unwrap();
-                    vec![code]
-                }, ) ),
-                ( StandardDistributionCriteriaDefiner::PNu_selected, NU_MIN, NU_MAX, NU_CNT, "N(Nu, [K0])".to_string(), arg=( {
-                    let code = dict.get_particle_code("K0").unwrap();
-                    vec![code]
                 }, ) )
             ]
         )
     };
-
     let end = start.elapsed().unwrap();
     let sysprx = {
         //if args.lab {
@@ -209,7 +206,7 @@ fn main() {
         // });
     }
 
-    if calc_target.contains(&CalcTarget::ParticleList) {
+    if particle_list_flag != 0 {
         let suff = args.o.clone();
         list_resutls.iter().for_each(
             |list_res| {
@@ -235,9 +232,7 @@ fn main() {
                 let s = list_res.data.iter().fold(
                     "".to_string(),
                     |x, d| {
-                        x + &format!(
-                            "{};\t{};\t{};\t{};\t{};\n", d.id, d.mass, d.q_charge ,d.p, d.beta
-                        )
+                        x + "\n" + &d.as_csv()
                     }
                 );
                 f.write(s.as_bytes()).unwrap();
