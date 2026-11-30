@@ -14,11 +14,10 @@ use std::io::Read;
 use clap::{Arg, Parser};
 use std::time::SystemTime;
 use doku::json::ObjectsStyle;
-use serde::Serialize;
 use anlz::{DistributionCritetia, HEPEventAnalyzer, ScalarCriteria, StandardCriteria, StandardDistributionCriteria};
 use fmt::{generic::GenericDataContainer, qgsm::QGSMDataFile, hepmc::HepMCDataFile};
 use crate::{anlz::{HEPEvent, StandardDistributionCriteriaDefiner}, fmt::{oscar::OSC97UrQMDDataFile, phqmd::PHQMDDataFile}};
-use crate::anlz::ParticleListCompiler;
+use crate::anlz::{ParticleListCompiler, ParticleListOutput};
 use crate::fmt::oscar::OSCEposDataFile;
 
 
@@ -229,7 +228,7 @@ fn main() {
                     ).as_bytes()
                 ).unwrap();
                 f.write(
-                    "id;\tmass;\tcharge;\tp;\tbeta;\n".as_bytes()
+                    ParticleListOutput::head().as_bytes()
                 ).unwrap();
 
                 let s = list_res.data.iter().fold(
@@ -271,4 +270,15 @@ fn main() {
         ).unwrap();
         f.write(s.as_bytes()).unwrap();
     }
+}
+
+
+#[test]
+fn t_rag_test() {
+    let deg_s = 97.0f64;
+    let rad_s = deg_s.to_radians();
+    let val: f64 = rad_s.cos();
+    let rad = val.acos();              // 1.4486232818873035 radians
+    let deg = rad.to_degrees();        // 83.00000016278042 degrees
+    println!("rad: {rad}, deg: {deg}");
 }

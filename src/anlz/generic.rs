@@ -613,8 +613,24 @@ impl ParticleListOutput {
             beta: beta(value, d),
             gamma: gamma(value, d),
             y: rapidity(value, d),
-            angle: (pt / value.momentum_energy(d)).asin(),
+            angle: (pz / value.momentum_energy(d)).acos(),
         }
+    }
+
+    pub fn head() -> String {
+        format!(
+            "{};{};{};{};{};{};{};{};{};{};",
+            "id",
+            "mass",
+            "q_charge",
+            "p_z",
+            "p_t",
+            "E",
+            "beta",
+            "gamma",
+            "y",
+            "angle"
+        )
     }
 
     pub fn as_csv(&self) -> String {
