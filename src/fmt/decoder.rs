@@ -50,12 +50,11 @@ impl EposDictParticle {
         Self { id_EPOS, id_PDG, id_QGSJET, id_GHEISHA, id_SIBYLL, name, ifl1, ifl2, ifl3, counter, mass, charge, width, multiplicity, degeneracy, status, lepton_charge}
     }
 
-    fn cleared<'a, T: FromStr>(c: &'a str) -> Option<T>
+    fn cleared<T: FromStr>(c: &str) -> Option<T>
     where <T as FromStr>::Err: std::fmt::Debug {
         if c.eq("99") {
             None
         } else {
-            // println!(">> \"{}\"", c);
             Some(c.parse::<T>().unwrap())
         }
     }
@@ -103,7 +102,7 @@ impl EposDict {
 
     pub fn insert_code(&mut self, code: i32, particle: EposDictParticle, is_lepto: bool) {
         if self.dct.contains_key(&code) {
-            warn!("TRYING TO ADD EXSITING PARTICLE TO DICTIONARY !");
+            warn!("TRYING TO ADD EXISTING PARTICLE TO DICTIONARY !");
         }
         self.dct.insert(code, particle);
         warn!(" Particle registered in dict: [{}] {:?}", code, self.dct.get(&code).unwrap());
@@ -122,7 +121,7 @@ impl EposDict {
                 id_QGSJET: None,
                 id_GHEISHA: None,
                 id_SIBYLL: None,
-                name: name,
+                name,
                 ifl1: None,
                 ifl2: None,
                 ifl3: None,
@@ -145,7 +144,7 @@ impl EposDict {
             |s| {
                 if let Ok(s) = s {
                     let s = s.trim();
-                    if s.starts_with("!") { /* skip */}
+                    if s.starts_with("!") { /* skip commented line */}
                     else {
                         let s: Vec<String> = s.trim().split_ascii_whitespace().map(|x| {x.to_string()}).collect();
                         let code: i32 = s[0].parse().unwrap();
@@ -212,9 +211,7 @@ impl EposDict {
     }
 
     pub fn upload<T: Sized + std::io::Read>(data: std::io::BufReader<T>, as_code: DctCoding, leptons: Option<HashSet<i32>>) -> Self {
-
         let mut mp = HashMap::new();
-
         data.lines().for_each(
             |s| {
                 if let Ok(s) = s {

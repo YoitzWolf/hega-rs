@@ -11,7 +11,7 @@ use std::{
     collections::HashSet, f64::consts::PI, fs::File, io::{BufReader, Write}
 };
 use std::io::Read;
-use clap::{Arg, Parser};
+use clap::Parser;
 use std::time::SystemTime;
 use doku::json::ObjectsStyle;
 use anlz::{DistributionCritetia, HEPEventAnalyzer, ScalarCriteria, StandardCriteria, StandardDistributionCriteria};
@@ -61,48 +61,20 @@ fn main() {
     };
     let dict = generate_dictionary(&args.ftype);
     // ANALYSER
-    // println!("{:?}", args.filename);
     let calc_target = &args.target; // .iter().collect::<HashSet<_>>();
     println!(">>>> {:?}", calc_target);
-    
+    // ------------------------------------------
     let start = SystemTime::now();
-
-    let p_list_compilers = args.target.iter().filter(
-        |x| if let CalcTarget::ParticleList {names} = x { names.len() > 0 } else {false}
-    ).map(
+    let p_list_compilers = args.target.iter().filter_map(
         |x| {
-            if let CalcTarget::ParticleList {names} = x {
-                let codes = names.iter().map(
-                    |name| {
-                        let code = dict.get_particle_code(&name);
-                        if let Some(code) = code {
-                            code
-                        } else {
-                            panic!("Invalid particle name, Use names from dictionaries or [-<name>] for antiparticles")
-                        }
-                    }
-                ).collect::<HashSet<i32>>();
-                ParticleListCompiler::new(codes)
-            } else {panic!("Invalid particle list compiler work, check ParticleList target config or open issue")}
+            if let CalcTarget::ParticleList {filters } = x {
+                if filters.len() > 0 {
+                    Some(ParticleListCompiler::new(filters.clone()))
+                } else { None }
+            } else { None }
         }
     ).collect::<Vec<_>>();
-
-    // vec![
-    //     ParticleListCompiler::new( {
-    //         let code = dict.get_particle_code("Proton").unwrap();
-    //         let mut set = HashSet::new();
-    //         set.insert(-code);
-    //         set
-    //     }),
-    //     ParticleListCompiler::new( {
-    //         let code = dict.get_particle_code("Proton").unwrap();
-    //         let mut set = HashSet::new();
-    //         set.insert(code);
-    //         set
-    //     }),
-    // ];
     let particle_list_flag = p_list_compilers.len();
-
     let (
         scalar_results,
         distr_results,
@@ -201,11 +173,6 @@ fn main() {
                 f.write(s.as_bytes()).unwrap();
             }
         );
-        // f.write((headers.join(";\t") + "\n").as_bytes()).unwrap();
-        // res.iter().for_each(|vals| {
-        //     f.write((vals.iter().map(ToString::to_string).collect::<Vec<_>>().join(";\t") + "\n").as_bytes())
-        //         .unwrap();
-        // });
     }
 
     if particle_list_flag != 0 {
@@ -213,9 +180,11 @@ fn main() {
         list_resutls.iter().for_each(
             |list_res| {
                 let pref = format!("Particles({:?})", {
-                    let mut v = list_res.id_filter.iter().collect::<Vec<_>>();
-                    v.sort();
-                    v
+                    list_res.filter.iter().map(
+                        |x| {
+                            format!("{:?}", x)
+                        }
+                    ).collect::<Vec<_>>()
                 } );
                 let mut f = File::create(format!("{}{}-{}", sysprx, pref, suff)).unwrap();
                 f.write(
@@ -240,11 +209,6 @@ fn main() {
                 f.write(s.as_bytes()).unwrap();
             }
         );
-        // f.write((headers.join(";\t") + "\n").as_bytes()).unwrap();
-        // res.iter().for_each(|vals| {
-        //     f.write((vals.iter().map(ToString::to_string).collect::<Vec<_>>().join(";\t") + "\n").as_bytes())
-        //         .unwrap();
-        // });
     }
 
     if calc_target.contains(&CalcTarget::Multiplicity) {

@@ -145,7 +145,6 @@ macro_rules! run_criteria_list_inner {
                     criteria, $dict
                 )
             } else {Default::default()};
-
             let list_res = if plist_crit.len() != 0 {
                 analyzer.calculate_particle_list(
                     impact_filter.clone(),
@@ -153,7 +152,6 @@ macro_rules! run_criteria_list_inner {
                     plist_crit, $dict
                 )
             } else {Default::default()};
-
             let mul_res = if $calc_target.contains(&CalcTarget::Multiplicity) {
                 analyzer.calculate_total_multiplicity(
                     impact_filter.clone(),
@@ -161,7 +159,6 @@ macro_rules! run_criteria_list_inner {
                     $dict
                 )
             } else {Default::default()};
-
             /*let cross_sections_res = {
                 let crosses_configs = $calc_target.iter()
                     .filter(|x| if let &CalcTarget::CrossSection(_) = x {true} else {false} )

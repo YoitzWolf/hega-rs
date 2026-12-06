@@ -1,10 +1,11 @@
+use std::collections::HashMap;
 use std::fs::{read_to_string, File};
 use std::hash::{Hash, Hasher};
 use std::io::{BufRead, Read};
 use std::path::Path;
 use clap::{Parser, *, Subcommand};
 use serde::{Deserialize, Serialize};
-use doku::*;
+use crate::anlz::ParticleFilter;
 
 #[derive(
     doku::Document, Serialize, Deserialize, Clone, Debug, Default, ValueEnum
@@ -19,7 +20,7 @@ pub enum AcceptedTypes {
 }
 
 #[derive(
-    doku::Document, Serialize, Deserialize, Clone, Debug, Default, PartialEq
+    doku::Document, Serialize, Deserialize, Clone, Debug, PartialEq
 )]
 pub struct CrossSectionConfig {
     pub particles: Vec<String>,
@@ -38,13 +39,14 @@ impl Hash for CrossSectionConfig {
 }
 
 #[derive(
-    doku::Document, Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash
+    doku::Document, Serialize, Deserialize, Clone, Debug, PartialEq, Eq
 )]
 pub enum CalcTarget {
     Statistics  ,
     Distribution, //{config: String},
     ParticleList{
-        names: Vec<String>,
+        // names: Vec<String>,
+        filters: Vec<ParticleFilter>
     }, //{config: String},
     Multiplicity, //{config: String}
     // CrossSection(CrossSectionConfig)
@@ -97,7 +99,7 @@ pub enum CliSubcommand {
 pub struct CliArgs {
     #[command(subcommand)]
     pub cmd: CliSubcommand,
-    #[clap(short, long)]
+    #[clap(short, long, default_value = "hega-out.csv")]
     pub out: String,
 }
 
@@ -117,7 +119,7 @@ pub struct Args {
     pub o: String,
 
     /// impact parameter filter
-    pub impact_filter: Option<[f64; 2]>
+    pub impact_filter: Option<[f64; 2]>,
 }
 
 impl Args {

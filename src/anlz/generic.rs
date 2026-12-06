@@ -81,6 +81,86 @@ pub enum VecCriteria {
     FinMomentum,
 }
 
+pub trait Filter<T> {
+    fn passes(&self, probe: &T) -> bool;
+}
+
+#[derive(doku::Document, Serialize, Deserialize, Clone, Debug, Hash)]
+pub struct EqFilter<T: PartialEq> {
+    pub original: T
+}
+
+impl<T: PartialEq> PartialEq<Self> for EqFilter<T> {
+    fn eq(&self, other: &Self) -> bool {
+        self.original == other.original
+    }
+}
+
+impl<T: PartialEq> Eq for EqFilter<T> {}
+
+impl<T: PartialEq> Filter<T> for EqFilter<T> {
+    fn passes(&self, probe: &T) -> bool {
+        probe == &self.original
+    }
+}
+
+#[derive(doku::Document, Serialize, Deserialize, Clone, Debug, PartialEq, Hash)]
+pub struct DiapasonFilter<T: PartialEq> {
+    pub from: T,
+    pub to: T
+}
+
+impl<T: PartialOrd> Filter<T> for DiapasonFilter<T> {
+    fn passes(&self, probe: &T) -> bool {
+        *probe >= self.from && *probe <= self.to
+    }
+}
+
+#[derive(doku::Document, Serialize, Deserialize, Clone, Debug, PartialEq, Hash)]
+pub enum PartialEqFilter<T: PartialEq> {
+    Diapason(DiapasonFilter<T>),
+    Eq(EqFilter<T>)
+}
+
+impl<T: PartialEq + PartialOrd> Filter<T> for PartialEqFilter<T> {
+    fn passes(&self, probe: &T) -> bool {
+        match self {
+            PartialEqFilter::Diapason(f) => { f.passes(&probe) }
+            PartialEqFilter::Eq(f) => { f.passes(&probe) }
+        }
+    }
+}
+
+#[derive(doku::Document, Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub enum ParticleFilter {
+    Energy(DiapasonFilter<f64>),
+    MomentumEnergy(DiapasonFilter<f64>),
+    MassEnergy(DiapasonFilter<f64>),
+    ZAxisAngle(DiapasonFilter<f64>),
+    ElectricCharge(PartialEqFilter<f64>),
+    BaryonCharge(PartialEqFilter<f64>),
+    LeptonCharge(PartialEqFilter<f64>),
+    Code(EqFilter<i32>),
+    Name(EqFilter<String>),
+}
+impl Eq for ParticleFilter {}
+
+impl<T: Particle> Filter<(&T, &T::Decoder)> for ParticleFilter {
+    fn passes(&self, (probe, dec): &(&T, &T::Decoder)) -> bool {
+        match self {
+            ParticleFilter::Energy(f) => { f.passes(&probe.energy(dec)) },
+            ParticleFilter::MomentumEnergy(f) => { f.passes(&probe.momentum_energy(dec)) },
+            ParticleFilter::MassEnergy(f) => { f.passes(&probe.mass_energy(dec)) },
+            ParticleFilter::ZAxisAngle(f) => { f.passes(&probe.z_angle(dec)) },
+            ParticleFilter::ElectricCharge(f) => { f.passes(&probe.e_charge(dec)) },
+            ParticleFilter::BaryonCharge(f) => { f.passes(&probe.b_charge(dec)) },
+            ParticleFilter::LeptonCharge(f) => { f.passes(&probe.l_charge(dec)) },
+            ParticleFilter::Code(f) => { f.passes(&probe.code(dec)) },
+            ParticleFilter::Name(f) => { f.passes(&probe.name(dec)) },
+        }
+    }
+}
+
 pub trait Particle {
 
     type Decoder;
@@ -93,6 +173,16 @@ pub trait Particle {
 
     fn energy(&self, dec: &Self::Decoder) -> f64 {
         ( self.mass_energy(dec).powi(2) + self.momentum_energy(dec).powi(2) ).sqrt()
+    }
+
+    fn z_angle(&self, dec: &Self::Decoder) -> f64 {
+        let (px, py, pz) = self.momentum(dec);
+        let P = self.momentum_energy(dec);
+        if P > 0.0 {
+            (pz / P).acos()
+        } else {
+            f64::NAN
+        }
     }
 
     /// Returns Electric charge
@@ -210,7 +300,7 @@ where &'a[Event]: rayon::iter::IntoParallelIterator<Item = &'a Event>
                             |x| filter(x, dec.as_ref())
                         )
                         .for_each(|particle| {
-                            if criteria.id_filter.contains(&particle.code(&dec)) {
+                            if criteria.filter.iter().all(|c| c.passes(&(particle, dec.as_ref()))) {
                                 criteria.data.push(ParticleListOutput::from_hep_particle::<Event>(&particle, &dec));
                             }
                         })
@@ -519,33 +609,8 @@ impl<'a, S, Event: HEPEvent> DistributionCritetia<'a, S, Event::P> for StandardD
     fn get_bins(&self) -> &[(f64, f64)] {
         &self.bins
     }
-
-    /*fn get_criteria_values(&self, ps: impl Iterator<Item=&'a Event::P>, dec: &S) -> (usize, Vec<usize>)
-    {
-        let mut n = 0;
-        let mut vals = vec![0; self.bins.len()];
-        ps.into_iter().map(
-            |p| {
-                self.get_criteria_bin_index(&p, dec)
-            }
-        ).filter(
-            |&idx| {
-                idx >= 0 && (idx as usize) < self.bins.len()
-            }
-        ).for_each(
-            |idx| {
-                n += 1;
-                vals[idx as usize] += 1;
-            }
-        );
-        (n, vals)
-    } */
    
     fn get_criteria_bin_index(&self, p: &Event::P, dec: &S) -> i64 {
-        //let bin_cnt = self.bins.len();
-        // let min = self.bins[0].0;
-        // let max = self.bins[bin_cnt-1usize].1;
-        // let dx: f64 = (min - max) / (bin_cnt as f64);
         let value = match &self.definer {
             StandardDistributionCriteriaDefiner::PdirTheta => {
                 let (x, y, z) = p.momentum(dec);
@@ -613,7 +678,7 @@ impl ParticleListOutput {
             beta: beta(value, d),
             gamma: gamma(value, d),
             y: rapidity(value, d),
-            angle: (pz / value.momentum_energy(d)).acos(),
+            angle: value.z_angle(d) // (pz / value.momentum_energy(d)).acos(),
         }
     }
 
@@ -652,21 +717,22 @@ impl ParticleListOutput {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ParticleListCompiler {
-    pub id_filter: HashSet<i32>,
+    //pub id_filter: HashSet<i32>,
+    pub filter: Vec<ParticleFilter>,
     pub data: Vec<ParticleListOutput>,
 }
 
 impl ParticleListCompiler {
 
-    pub fn new(id_filter: HashSet<i32>) -> Self {
+    pub fn new(filter: Vec<ParticleFilter>) -> Self {
         Self {
-            id_filter,
+            filter,
             data: Vec::new(),
         }
     }
     pub fn clean_clone(&self) -> Self {
         Self {
-            id_filter: self.id_filter.clone(),
+            filter: self.filter.clone(),
             data: vec![]
         }
     }
