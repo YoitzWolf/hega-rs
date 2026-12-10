@@ -3,6 +3,7 @@ mod fmt;
 mod custom_criteria;
 mod cli;
 mod api_macro;
+mod printer;
 // mod taget_configurer;
 
 use api_macro::*;
@@ -131,7 +132,9 @@ fn main() {
     if calc_target.contains(&CalcTarget::Statistics) {
         let headers = scalar_results.headers();
         let res = scalar_results.values();
-        let mut f = File::create(sysprx.clone() + &args.o.clone()).unwrap();
+        let mut f = File::create(
+            printer::utils::clean_filename(sysprx.clone() + &args.o.clone())
+        ).unwrap();
         f.write(
             format!(
                 "# hega-rs ver.{} statistics: \n#{:?} in Lab: {}\n",
@@ -150,7 +153,9 @@ fn main() {
         let suff = args.o.clone();
         distr_results.iter().for_each(
             |(pref, size, bins, vals)| {
-                let mut f = File::create(format!("{}{}-{}-{}", sysprx, pref, size, suff)).unwrap();
+                let mut f = File::create(
+                    printer::utils::clean_filename(format!("{}{}-{}-{}", sysprx, pref, size, suff))
+                ).unwrap();
                 f.write(
                     format!(
                         "# hega-rs ver.{} distribution : {}; total-items={}\n lbin;\t rbin;\t value\n#{:?} in Lab: {}\n",
@@ -186,7 +191,9 @@ fn main() {
                         }
                     ).collect::<Vec<_>>()
                 } );
-                let mut f = File::create(format!("{}{}-{}", sysprx, pref, suff)).unwrap();
+                let mut f = File::create(
+                    printer::utils::clean_filename(format!("{}{}-{}", sysprx, pref, suff))
+                ).unwrap();
                 f.write(
                     format!(
                         "# hega-rs ver.{} particle compilation : {}; total-items={}\n#\t source{:?} in Lab: {}\n",
@@ -213,7 +220,9 @@ fn main() {
 
     if calc_target.contains(&CalcTarget::Multiplicity) {
         let suff = args.o.clone();
-        let mut f = File::create(format!("{}multiplicity-{}", sysprx, suff)).unwrap();
+        let mut f = File::create(
+            printer::utils::clean_filename(format!("{}multiplicity-{}", sysprx, suff))
+        ).unwrap();
         f.write(
             format!(
                 "# hega-rs ver.{} multiplicity; value\n#{:?}\n",
